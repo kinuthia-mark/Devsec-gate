@@ -4,11 +4,12 @@ Exit codes: 0 pass, 1 block, 2 could not decide or could not save.
 """
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from devsec_gate import exploit_data, history, policy, settings, trivy
+from devsec_gate import dashboard, exploit_data, history, policy, settings, trivy
 
 
 def _read_report(path: str) -> dict:
@@ -16,6 +17,11 @@ def _read_report(path: str) -> dict:
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise ValueError(f"could not read the report {path}: {error}") from None
+
+
+def _run_url() -> str:
+    server, repository, run = (os.environ.get(f"GITHUB_{n}") for n in ("SERVER_URL", "REPOSITORY", "RUN_ID"))
+    return f"{server}/{repository}/actions/runs/{run}" if server and repository and run else ""
 
 
 def _run(args) -> int:
@@ -47,6 +53,13 @@ def _run(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    notices = [os.environ.get("DEVSEC_GATE_NOTICE", ""), f"Problem: {problem}." if problem else ""]
+    (out / "index.html").write_text(dashboard.render(result, past, {
+        "name": report.get("ArtifactName") or Path(args.report).name,
+        "scanned_at": now,
+        "run_url": _run_url(),
+        "notice": " ".join(filter(None, notices)),
+    }), encoding="utf-8")
 
     blocking = sum(f["status"] == "block" for f in result["findings"])
     print(f"Devsec-gate: {result['decision']}, {blocking} of {len(result['findings'])} findings must be fixed")

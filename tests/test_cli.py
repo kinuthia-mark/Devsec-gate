@@ -167,3 +167,24 @@ def test_files_in_the_checked_repository_cannot_replace_the_gate(tmp_path):
         cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(root)}, capture_output=True, text=True)
     assert done.returncode == 2
     assert "missing.json" in done.stderr
+
+
+def test_the_dashboard_shows_this_run(work, monkeypatch):
+    write_report(work, EXPLOITED)
+    monkeypatch.setenv("GITHUB_SERVER_URL", "https://github.com")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "someone/thing")
+    monkeypatch.setenv("GITHUB_RUN_ID", "42")
+    monkeypatch.setenv("DEVSEC_GATE_NOTICE", "Sample only")
+    assert run("--save-history") == 1
+    html = Path("out/index.html").read_text(encoding="utf-8")
+    assert "Blocked: my-app:1" in html
+    assert "https://github.com/someone/thing/actions/runs/42" in html
+    assert "Sample only" in html
+    assert "First saved run" in html
+
+
+def test_the_dashboard_says_when_history_could_not_be_read(work):
+    damage_history(work)
+    write_report(work, LOW)
+    assert run("--read-history") == 0
+    assert "could not read history" in Path("out/index.html").read_text(encoding="utf-8")
