@@ -1,6 +1,6 @@
 # Devsec-gate rebuild: design
 
-Status: proposed, waiting for Mark's approval.
+Status: approved by Mark on 29 December 2026.
 
 ## Intent
 
