@@ -13,7 +13,7 @@ SEVERITIES = {"CRITICAL": "Critical", "HIGH": "High", "MEDIUM": "Medium", "LOW":
 MANY = 60  # above this, the gate shows small marks
 
 
-def _count(number: int, word: str) -> str:
+def count(number: int, word: str) -> str:
     return f"{number} {word}{'' if number == 1 else 's'}"
 
 
@@ -42,8 +42,8 @@ def reason(finding: dict, settings: dict) -> str:
         return (f"{_percent(finding['epss'])} chance of attack in the next 30 days. "
                 f"The limit is {_percent(settings['epss_threshold'])}.")
     if why == "deadline_passed":
-        return (f"Critical, has a fix and has been open for {_count(finding['days_open'], 'day')}. "
-                f"The limit is {_count(settings['deadline_days']['CRITICAL'], 'day')}.")
+        return (f"Critical, has a fix and has been open for {count(finding['days_open'], 'day')}. "
+                f"The limit is {count(settings['deadline_days']['CRITICAL'], 'day')}.")
     if why == "deadline_unknown":
         return "Critical, has a fix, and there is no saved date for when it was first seen."
     return "Exploit data is missing, so the strict rule applies."
@@ -66,8 +66,8 @@ def _headline(findings: list[dict], blocking: list[dict]) -> str:
         return "Passed: nothing blocks this build"
     if all(f["fixed_version"] for f in blocking):
         packages = len({f["package"] for f in blocking})
-        return f"Blocked until {_count(packages, 'package')} {'is' if packages == 1 else 'are'} upgraded"
-    return f"Blocked by {_count(len(blocking), 'finding')}"
+        return f"Blocked until {count(packages, 'package')} {'is' if packages == 1 else 'are'} upgraded"
+    return f"Blocked by {count(len(blocking), 'finding')}"
 
 
 def _marks(rows: list[tuple[str, dict]], small: bool) -> str:
@@ -83,7 +83,7 @@ def _gate(rows: list[tuple[str, dict]]) -> str:
     through = [r for r in rows if r[1]["status"] != "block"]
     counts = [(sum(f["status"] == status for _, f in through), word)
               for status, word in (("recorded", "recorded"), ("overdue", "overdue"), ("exception", "exception"))]
-    parts = ", ".join(_count(n, word) if word == "exception" else f"{n} {word}" for n, word in counts if n)
+    parts = ", ".join(count(n, word) if word == "exception" else f"{n} {word}" for n, word in counts if n)
     small = len(rows) > MANY
     kind = ' small" aria-hidden="true"' if small else '"'
     return f"""<section class="gate" aria-label="Findings at the gate">
@@ -97,7 +97,7 @@ def _fix_list(blocking: list[dict], settings: dict) -> str:
         name = f"{f['package']} from {f['version']}" if f["version"] else f["package"]
         todo = f"Upgrade {name} to {fixes(f)}" if f["fixed_version"] else f"{f['package']} {f['version']} has no fix yet"
         extra = "" if f["fixed_version"] else " Remove the package, or add an exception with an end date."
-        age = "date first seen unknown" if f["days_open"] is None else f"open {_count(f['days_open'], 'day')}"
+        age = "date first seen unknown" if f["days_open"] is None else f"open {count(f['days_open'], 'day')}"
         items.append(f"""<li><div><h3>{e(todo)}</h3><p>{e(reason(f, settings) + extra)}</p></div>
 <p class="side">{link(f["id"])}<br>{SEVERITIES[f["severity"]]}, {age}</p></li>""")
     return f'<h2>Fix these to unblock the build</h2>\n<ul class="fix">{"".join(items)}</ul>'
@@ -114,7 +114,7 @@ def _exceptions(findings: list[dict], settings: dict, today: date) -> str:
         if left < 0:
             when = f"Expired on {_long_date(ends)}. It no longer applies."
         else:
-            soon = f"in {_count(left, 'day')}" if left else "today"
+            soon = f"in {count(left, 'day')}" if left else "today"
             when = f"Expires {soon}, on {_long_date(ends)}."
             if any(f["status"] == "exception" for f in matches):
                 when += " It will block after that."
@@ -139,7 +139,7 @@ def _trend(history: dict | None) -> str:
         bars.append(f'<rect class="all" x="{n * 24}" y="{110 - total}" width="18" height="{total - stop}"/>'
                     f'<rect class="stop" x="{n * 24}" y="{110 - stop}" width="18" height="{stop}"/>')
     last = runs[-1]
-    label = f"Findings per run. The latest saved run has {_count(last['total'], 'finding')}, {last['blocking']} of them blocking."
+    label = f"Findings per run. The latest saved run has {count(last['total'], 'finding')}, {last['blocking']} of them blocking."
     title = f"Last {len(runs)} runs" if len(runs) > 1 else "First saved run"
     return f"""<section><h2>{title}</h2><svg viewBox="0 0 {max(len(runs), 30) * 24 - 6} 112" role="img" aria-label="{label}">{"".join(bars)}</svg>
 <p class="key"><i></i>All findings<i class="s"></i>Blocking</p></section>"""
@@ -151,9 +151,9 @@ def _note(f: dict, deadlines: dict) -> str:
         return f"Exception until {_long_date(date.fromisoformat(f['exception']['expires']))}."
     if f["status"] == "overdue":
         past = days - limit
-        return f"{_count(past, 'day')} past its {limit}-day deadline." if past else f"Reached its {limit}-day deadline."
+        return f"{count(past, 'day')} past its {limit}-day deadline." if past else f"Reached its {limit}-day deadline."
     if f["status"] == "recorded" and f["severity"] == "CRITICAL" and f["fixed_version"] and days is not None:
-        return f"Blocks in {_count(limit - days, 'day')} if not fixed."
+        return f"Blocks in {count(limit - days, 'day')} if not fixed."
     return ""
 
 
@@ -180,7 +180,7 @@ def _table(rows: list[tuple[str, dict]], deadlines: dict) -> str:
 
 def _rules(settings: dict) -> str:
     days = settings["deadline_days"]["CRITICAL"]
-    late = f"has a fix and has been open for {_count(days, 'day')} or more" if days else "has a fix"
+    late = f"has a fix and has been open for {count(days, 'day')} or more" if days else "has a fix"
     return (f"A finding blocks the build if it is known to be exploited, if it is high or critical with at least a "
             f"{_percent(settings['epss_threshold'])} chance of attack in the next 30 days, or if it is critical and {late}. "
             "Sources: Trivy, the CISA known exploited list and FIRST EPSS.")
