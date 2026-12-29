@@ -188,3 +188,21 @@ def test_the_dashboard_says_when_history_could_not_be_read(work):
     write_report(work, LOW)
     assert run("--read-history") == 0
     assert "could not read history" in Path("out/index.html").read_text(encoding="utf-8")
+
+
+def test_github_gets_the_summary_and_outputs(work, monkeypatch, tmp_path):
+    page, outputs = tmp_path / "summary.md", tmp_path / "outputs"
+    page.write_text("earlier step\n")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(page))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(outputs))
+    write_report(work, EXPLOITED, LOW)
+    assert run() == 1
+    assert page.read_text(encoding="utf-8").startswith("earlier step\n## Devsec-gate: blocked")
+    assert outputs.read_text(encoding="utf-8").splitlines() == [
+        "decision=block", "blocking-count=1", f"dashboard={(work / 'out' / 'index.html').resolve()}"]
+
+
+def test_github_gets_no_decision_when_there_is_none(work, monkeypatch, tmp_path):
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "outputs"))
+    assert run() == 2
+    assert not (tmp_path / "outputs").exists()

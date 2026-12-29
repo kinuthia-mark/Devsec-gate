@@ -9,7 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from devsec_gate import dashboard, exploit_data, history, policy, settings, trivy
+from devsec_gate import dashboard, exploit_data, history, policy, settings, summary, trivy
 
 
 def _read_report(path: str) -> dict:
@@ -22,6 +22,12 @@ def _read_report(path: str) -> dict:
 def _run_url() -> str:
     server, repository, run = (os.environ.get(f"GITHUB_{n}") for n in ("SERVER_URL", "REPOSITORY", "RUN_ID"))
     return f"{server}/{repository}/actions/runs/{run}" if server and repository and run else ""
+
+
+def _tell_github(variable: str, text: str) -> None:
+    if os.environ.get(variable):
+        with open(os.environ[variable], "a", encoding="utf-8") as file:
+            file.write(text)
 
 
 def _run(args) -> int:
@@ -63,6 +69,9 @@ def _run(args) -> int:
 
     blocking = sum(f["status"] == "block" for f in result["findings"])
     print(f"Devsec-gate: {result['decision']}, {blocking} of {len(result['findings'])} findings must be fixed")
+    _tell_github("GITHUB_STEP_SUMMARY", summary.render(result))
+    _tell_github("GITHUB_OUTPUT", f"decision={result['decision']}\nblocking-count={blocking}\n"
+                                  f"dashboard={(out / 'index.html').resolve()}\n")
     if problem and args.save_history:
         return 2
     return 1 if result["decision"] == "block" else 0
