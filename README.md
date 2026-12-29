@@ -43,7 +43,7 @@ The dashboard is attached to the run as a file. A short version appears on the r
 | `image` | | The image to scan |
 | `report` | | A Trivy JSON report you already have. Give this or `image`, not both |
 | `config` | `.devsec-gate.json` | Settings file. It may be missing |
-| `save-history` | `false` | Remember when each flaw was first seen |
+| `save-history` | `false` | Remember when each flaw was first seen. Set it to the same value on pull requests and on your default branch |
 
 | Output | Meaning |
 |---|---|
@@ -93,7 +93,7 @@ Add `.devsec-gate.json` to change the limits or to accept a flaw for a while:
 }
 ```
 
-An exception needs all four fields and works through its last day. Misspelled settings are an error. On a pull request, settings come from the base branch, so a change can't excuse itself.
+An exception needs all four fields and works through its last day. Misspelled settings are an error. On a pull request, settings come from the base branch, so an exception only counts once it is merged.
 
 ## Publish the dashboard
 
@@ -129,6 +129,9 @@ A published dashboard shows your unfixed flaws to anyone who can open the page.
 - History covers one image per repository. Two images saving to the same history would reset each other's dates.
 - `.trivyignore` and `trivy.yaml` files are not used, because a pull request could edit them. Use exceptions.
 - Pull requests need `actions/checkout` first, with its default login kept if the repository is private.
+- A push to a branch uses that branch's own settings. Run the gate on pull requests to check changes before they merge.
+- A pull request can edit the workflow that runs the gate, so require a review for changes in `.github/workflows`. If people switch a pull request to another base branch, add `edited` to its trigger types so the gate runs again.
+- A flaw that nobody has rated yet counts as LOW.
 - A flaw that disappears and comes back starts a new deadline.
 
 ## How it works

@@ -56,6 +56,13 @@ def test_strict_mode_is_stated():
     assert "strict rule" not in summary(finding())
 
 
+def test_a_problem_is_never_shown_as_a_plain_pass():
+    text = render({"decision": "pass", "strict": False, "settings": settings.parse(None), "findings": []},
+                  "could not save <history>")
+    assert text.startswith("## Devsec-gate: passed, with a problem\n")
+    assert "could not save" in text and "<" not in text
+
+
 def test_long_lists_are_cut_with_a_count():
     text = summary(*[finding() for _ in range(60)])
     assert len(rows(text)) == 50

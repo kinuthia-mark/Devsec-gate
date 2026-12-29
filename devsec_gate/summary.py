@@ -11,11 +11,13 @@ def _plain(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9 .,/%-]", lambda m: f"&#{ord(m[0])};", " ".join(text.split()))
 
 
-def render(result: dict) -> str:
+def render(result: dict, problem: str = "") -> str:
     findings = result["findings"]
     blocking = [f for f in findings if f["status"] == "block"]
     excepted = sum(f["status"] == "exception" for f in findings)
-    lines = [f"## Devsec-gate: {'blocked' if blocking else 'passed'}", ""]
+    lines = [f"## Devsec-gate: {'blocked' if blocking else 'passed'}{', with a problem' if problem else ''}", ""]
+    if problem:
+        lines += [f"Problem: {_plain(problem)}", ""]
     if not findings:
         lines.append("No known flaws found.")
     elif blocking:

@@ -37,7 +37,7 @@ def _check(history: dict) -> dict:
 def _read(repo: str) -> tuple[str | None, dict | None]:
     """The branch's commit and contents, or two Nones when there is no branch."""
     try:
-        if not git.run(repo, "ls-remote", "origin", f"refs/heads/{BRANCH}").strip():
+        if not git.run(repo, "ls-remote", git.remote(), f"refs/heads/{BRANCH}").strip():
             return None, None
         commit = git.fetch(repo, BRANCH)
         return commit, _check(json.loads(git.run(repo, "show", f"{commit}:{FILE}")))
@@ -87,7 +87,7 @@ def save(repo: str, result: dict, today: date) -> dict:
                 "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
                 "commit-tree", tree, *(["-p", parent] if parent else []), "-m", f"Gate run on {today.isoformat()}",
             ).strip()
-            git.run(repo, "push", "--quiet", "origin", f"{commit}:refs/heads/{BRANCH}")
+            git.run(repo, "push", "--quiet", git.remote(), f"{commit}:refs/heads/{BRANCH}")
             return history
         except git.GitError as error:
             problem = error
