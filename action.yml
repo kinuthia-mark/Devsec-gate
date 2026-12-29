@@ -1,0 +1,111 @@
+name: Devsec-gate
+description: Block builds on flaws that attackers are likely to use, and get a dashboard that says what to fix.
+author: Mark Kinuthia
+branding:
+  icon: shield
+  color: gray-dark
+
+inputs:
+  image:
+    description: Container image to scan. Give either this or report.
+    default: ""
+  report:
+    description: Trivy JSON report you already have. Give either this or image.
+    default: ""
+  config:
+    description: Settings file. It may be missing.
+    default: .devsec-gate.json
+  save-history:
+    description: Remember first-seen dates on the devsec-gate-data branch. Needs contents write permission. The branch is public if the repository is.
+    default: "false"
+
+outputs:
+  decision:
+    description: pass or block. Empty if the gate could not decide.
+    value: ${{ steps.gate.outputs.decision }}
+  blocking-count:
+    description: How many findings must be fixed.
+    value: ${{ steps.gate.outputs.blocking-count }}
+  dashboard:
+    description: Path to the HTML dashboard.
+    value: ${{ steps.gate.outputs.dashboard }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the inputs
+      id: check
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        REPORT: ${{ inputs.report }}
+        SAVE_HISTORY: ${{ inputs.save-history }}
+      run: |
+        stop() { echo "::error title=Devsec-gate::$1"; exit 1; }
+        [ "$RUNNER_OS" = Linux ] || stop "Devsec-gate only runs on Linux runners."
+        python3 -P -c "" 2>/dev/null || stop "Devsec-gate needs Python 3.11 or newer. Use ubuntu-24.04 or later, or add actions/setup-python."
+        [ -z "$IMAGE" ] || [ -z "$REPORT" ] || stop "Give either image or report, not both."
+        [ -n "$IMAGE$REPORT" ] || stop "Give either image or report."
+        [ "$SAVE_HISTORY" = true ] || [ "$SAVE_HISTORY" = false ] || stop "save-history must be true or false."
+        folder=$(mktemp -d "$RUNNER_TEMP/devsec-gate-XXXXXX")
+        echo "folder=$folder" >> "$GITHUB_OUTPUT"
+        # Artifact names must be unique in a run, also across matrix jobs.
+        echo "artifact=devsec-gate-$GITHUB_JOB-${folder##*-}" >> "$GITHUB_OUTPUT"
+
+    - name: Install OPA and Trivy
+      shell: bash
+      env:
+        FOLDER: ${{ steps.check.outputs.folder }}
+        IMAGE: ${{ inputs.image }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/install-tools.sh" "$FOLDER/bin" opa ${IMAGE:+trivy}
+
+    - name: Scan the image
+      if: inputs.image != ''
+      shell: bash
+      env:
+        FOLDER: ${{ steps.check.outputs.folder }}
+        IMAGE: ${{ inputs.image }}
+      # Runs in an empty folder: Trivy obeys .trivyignore and trivy.yaml in the
+      # current one, so a pull request could hide its own flaws.
+      run: |
+        mkdir "$FOLDER/scan"
+        cd "$FOLDER/scan"
+        "$FOLDER/bin/trivy" image --format json --scanners vuln --no-progress --output "$FOLDER/trivy.json" -- "$IMAGE"
+
+    - name: Decide
+      id: gate
+      shell: bash
+      env:
+        FOLDER: ${{ steps.check.outputs.folder }}
+        REPORT: ${{ inputs.report }}
+        CONFIG: ${{ inputs.config }}
+        SAVE_HISTORY: ${{ inputs.save-history }}
+        # Not only pull_request: reviews and merge queues name the base branch elsewhere.
+        BASE_REF: ${{ github.base_ref || github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
+        EVENT: ${{ github.event_name }}
+        REF: ${{ github.ref }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        args=("--report=${REPORT:-$FOLDER/trivy.json}" "--config=$CONFIG" "--out=$FOLDER/out")
+        if [ -n "$BASE_REF" ]; then
+          args+=("--base-ref=${BASE_REF#refs/heads/}")
+        fi
+        # With save-history off, an old history branch is ignored: nothing updates
+        # it, so every new flaw would look new forever.
+        if [ "$SAVE_HISTORY" = true ]; then
+          # Schedules always run on the default branch.
+          if [ "$EVENT" = schedule ] || { [ "$EVENT" = push ] && [ "$REF" = "refs/heads/$DEFAULT_BRANCH" ]; }; then
+            args+=(--save-history)
+          else
+            args+=(--read-history)
+          fi
+        fi
+        # -P keeps Python from loading modules out of the repository being checked.
+        PATH="$FOLDER/bin:$PATH" PYTHONPATH="$GITHUB_ACTION_PATH" python3 -P -m devsec_gate "${args[@]}"
+
+    - name: Attach the dashboard
+      if: always() && steps.gate.outputs.dashboard != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ steps.check.outputs.artifact }}
+        path: ${{ steps.gate.outputs.dashboard }}
