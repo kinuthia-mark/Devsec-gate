@@ -1,0 +1,27 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "clean-example",
+  "ArtifactType": "container_image",
+  "Results": [
+    {
+      "Target": "clean-example (alpine 3.19.1)",
+      "Class": "os-pkgs",
+      "Type": "alpine",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2023-42366",
+          "PkgName": "busybox",
+          "InstalledVersion": "1.36.1-r15",
+          "Severity": "MEDIUM",
+          "Title": "busybox: a heap-buffer-overflow in awk",
+          "PublishedDate": "2023-11-27T23:15:07.420Z",
+          "CVSS": {
+            "nvd": {
+              "V3Score": 5.5
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
