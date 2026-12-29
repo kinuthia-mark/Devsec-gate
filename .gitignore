@@ -14,7 +14,6 @@ trivy-cache/
 *~
 .DS_Store
 node_modules/
-package-lock.json
 __pycache__/
 *.py[cod]
 .venv/
@@ -31,6 +30,6 @@ opa
 opa.exe
 
 # Local scanner downloads
-trivy.json
-kev.json
+/trivy.json
+/kev.json
 .pytest_cache/
