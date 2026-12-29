@@ -69,7 +69,7 @@ def _run(args) -> int:
 
     blocking = sum(f["status"] == "block" for f in result["findings"])
     print(f"Devsec-gate: {result['decision']}, {blocking} of {len(result['findings'])} findings must be fixed")
-    _tell_github("GITHUB_STEP_SUMMARY", summary.render(result))
+    _tell_github("GITHUB_STEP_SUMMARY", summary.render(result, str(problem or "")))
     _tell_github("GITHUB_OUTPUT", f"decision={result['decision']}\nblocking-count={blocking}\n"
                                   f"dashboard={(out / 'index.html').resolve()}\n")
     if problem and args.save_history:

@@ -80,15 +80,19 @@ runs:
         REPORT: ${{ inputs.report }}
         CONFIG: ${{ inputs.config }}
         SAVE_HISTORY: ${{ inputs.save-history }}
-        BASE_REF: ${{ github.base_ref }}
+        # Not only pull_request: reviews and merge queues name the base branch elsewhere.
+        BASE_REF: ${{ github.base_ref || github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
         EVENT: ${{ github.event_name }}
         REF: ${{ github.ref }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
         args=("--report=${REPORT:-$FOLDER/trivy.json}" "--config=$CONFIG" "--out=$FOLDER/out")
         if [ -n "$BASE_REF" ]; then
-          args+=("--base-ref=$BASE_REF" --read-history)
-        elif [ "$SAVE_HISTORY" = true ]; then
+          args+=("--base-ref=${BASE_REF#refs/heads/}")
+        fi
+        # With save-history off, an old history branch is ignored: nothing updates
+        # it, so every new flaw would look new forever.
+        if [ "$SAVE_HISTORY" = true ]; then
           # Schedules always run on the default branch.
           if [ "$EVENT" = schedule ] || { [ "$EVENT" = push ] && [ "$REF" = "refs/heads/$DEFAULT_BRANCH" ]; }; then
             args+=(--save-history)

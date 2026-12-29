@@ -149,11 +149,13 @@ def test_unreadable_history_still_decides(work, capsys):
     assert "history" in capsys.readouterr().err
 
 
-def test_unreadable_history_fails_a_run_that_should_save(work):
+def test_unreadable_history_fails_a_run_that_should_save(work, monkeypatch, tmp_path):
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary.md"))
     damage_history(work)
     write_report(work, CRITICAL)
     assert run("--save-history") == 2
     assert result()["findings"][0]["reason"] == "deadline_unknown"
+    assert "with a problem" in (tmp_path / "summary.md").read_text(encoding="utf-8")
 
 
 def test_files_in_the_checked_repository_cannot_replace_the_gate(tmp_path):
@@ -175,12 +177,17 @@ def test_the_dashboard_shows_this_run(work, monkeypatch):
     monkeypatch.setenv("GITHUB_REPOSITORY", "someone/thing")
     monkeypatch.setenv("GITHUB_RUN_ID", "42")
     monkeypatch.setenv("DEVSEC_GATE_NOTICE", "Sample only")
-    assert run("--save-history") == 1
+    assert run() == 1
     html = Path("out/index.html").read_text(encoding="utf-8")
     assert "Blocked: my-app:1" in html
     assert "https://github.com/someone/thing/actions/runs/42" in html
     assert "Sample only" in html
-    assert "First saved run" in html
+
+
+def test_the_dashboard_counts_the_run_it_belongs_to(work):
+    write_report(work, LOW)
+    assert run("--save-history") == 0
+    assert "First saved run" in Path("out/index.html").read_text(encoding="utf-8")
 
 
 def test_the_dashboard_says_when_history_could_not_be_read(work):

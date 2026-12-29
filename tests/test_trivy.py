@@ -31,6 +31,16 @@ def test_duplicates_across_targets_are_merged():
     assert ids.count("CVE-2021-44228") == 1
 
 
+@pytest.mark.parametrize("backwards", [False, True])
+def test_merging_never_drops_a_fix_or_a_higher_severity(backwards):
+    entry = {"VulnerabilityID": "CVE-2024-0001", "PkgName": "lib", "InstalledVersion": "1.0"}
+    entries = [{**entry, "Severity": "HIGH"}, {**entry, "Severity": "CRITICAL", "FixedVersion": "2"}]
+    if backwards:
+        entries.reverse()
+    found = findings({"SchemaVersion": 2, "Results": [{"Vulnerabilities": entries}]})
+    assert ("CRITICAL", "2") in [(f["severity"], f["fixed_version"]) for f in found]
+
+
 def test_no_fix_is_an_empty_string():
     assert by_id("CVE-2023-42366")["fixed_version"] == ""
 

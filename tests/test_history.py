@@ -111,6 +111,17 @@ def test_a_save_that_loses_a_race_tries_again(clone, monkeypatch, started):
     assert history.load(two)["runs"][-1]["total"] == 1
 
 
+def test_history_belongs_to_the_repository_running_the_workflow(clone, tmp_path, monkeypatch):
+    git(tmp_path, "init", "-q", "--bare", str(tmp_path / "fork.git"))
+    work = clone("work")
+    git(work, "remote", "set-url", "origin", (tmp_path / "fork.git").as_uri())
+    monkeypatch.setenv("GITHUB_SERVER_URL", tmp_path.as_uri())
+    monkeypatch.setenv("GITHUB_REPOSITORY", "remote.git")
+    saved_history = history.save(str(work), result(finding()), TODAY)
+    assert git(work, "ls-remote", "origin") == ""
+    assert history.load(str(work)) == saved_history
+
+
 def put_on_branch(folder, name, text):
     git(folder, "switch", "-q", "--orphan", "data")
     (folder / name).write_text(text)

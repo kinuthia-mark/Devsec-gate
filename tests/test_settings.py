@@ -87,6 +87,18 @@ def test_a_branch_cannot_excuse_itself(clone, monkeypatch):
     assert load("gate.json", "main") == {**parse(None), "epss_threshold": 0.2}
 
 
+def test_a_fork_cannot_supply_its_own_base_branch(clone, tmp_path, monkeypatch):
+    """Some workflows check out the contributor's fork, so origin can't be trusted."""
+    git(tmp_path, "clone", "-q", "--bare", (tmp_path / "remote.git").as_uri(), str(tmp_path / "fork.git"))
+    work = clone("work")
+    git(work, "remote", "set-url", "origin", (tmp_path / "fork.git").as_uri())
+    push_settings(work, "main", {"exceptions": [EXCEPTION]})
+    monkeypatch.chdir(work)
+    monkeypatch.setenv("GITHUB_SERVER_URL", tmp_path.as_uri())
+    monkeypatch.setenv("GITHUB_REPOSITORY", "remote.git")
+    assert load("gate.json", "main") == parse(None)
+
+
 def test_a_file_missing_from_the_base_gives_the_defaults(clone, monkeypatch):
     work = clone("work")
     (work / "gate.json").write_text(json.dumps({"exceptions": [EXCEPTION]}))

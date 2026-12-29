@@ -39,8 +39,9 @@ def findings(report: dict) -> list[dict]:
         for result in report.get("Results") or []:
             for vulnerability in result.get("Vulnerabilities") or []:
                 finding = _finding(vulnerability)
-                # Several targets can report the same flaw.
-                unique.setdefault((finding["id"], finding["package"], finding["version"]), finding)
+                # Several targets can report the same flaw. Entries that differ in what decides a block are all kept.
+                key = tuple(finding[name] for name in ("id", "package", "version", "severity", "fixed_version"))
+                unique.setdefault(key, finding)
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError(f"the Trivy report has an unexpected shape: {error!r}") from None
     return list(unique.values())

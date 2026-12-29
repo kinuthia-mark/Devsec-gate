@@ -5,6 +5,7 @@ __pycache__/
 .venv/
 venv/
 .superpowers/
+scan-results/
 .vscode/
 .idea/
 .DS_Store
