@@ -8,14 +8,15 @@ class GitError(Exception):
 
 
 def run(repo: str, *args: str, stdin: str = "") -> str:
+    # Bytes, because text mode would change line endings on Windows.
     done = subprocess.run(
-        ["git", "-C", repo, *args], input=stdin, capture_output=True, encoding="utf-8", errors="replace",
+        ["git", "-C", repo, *args], input=stdin.encode(), capture_output=True,
         env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
     )
     if done.returncode:
-        lines = done.stderr.strip().splitlines() or ["no message"]
+        lines = done.stderr.decode(errors="replace").strip().splitlines() or ["no message"]
         raise GitError(f"git {args[0]} failed: {lines[-1]}")
-    return done.stdout
+    return done.stdout.decode(errors="replace")
 
 
 def fetch(repo: str, branch: str) -> str:
