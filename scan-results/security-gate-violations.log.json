@@ -1,0 +1,86 @@
+{
+  "timestamp": "2026-10-05T22:45:34.747303+00:00",
+  "type": "security_gate_violation",
+  "summary_data": {
+    "allow": false,
+    "violated_policies": [
+      "CRITICAL vulnerability detected - must be remediated"
+    ],
+    "noise_statistics": {
+      "actionable_findings": 1,
+      "excluded_packages_filtered": 0,
+      "false_positives_filtered": 2,
+      "noise_reduction_percentage": 67,
+      "total_filtered": 2,
+      "total_findings": 3
+    },
+    "sla_compliance_report": {
+      "compliance_percentage": 67,
+      "compliant_vulnerabilities": 2,
+      "overall_status": "VIOLATED",
+      "sla_violated_vulnerabilities": 1,
+      "total_vulnerabilities": 3,
+      "violations_detail": [
+        {
+          "days_since_discovery": 13,
+          "overdue_by_days": 10,
+          "package": "node",
+          "severity": "CRITICAL",
+          "sla_days": 3,
+          "status": "VIOLATED",
+          "vulnerability_id": "CVE-2021-12345"
+        }
+      ]
+    },
+    "violation_report": {
+      "actionable_vulnerabilities": 1,
+      "details": {
+        "actionable": [
+          {
+            "active_exploitation": true,
+            "cvss_score": 9.1,
+            "description": "Remote code execution in Node.js HTTP parser",
+            "discovered_date": "2024-09-01T00:00:00Z",
+            "exploit_available": true,
+            "false_positive": false,
+            "id": "CVE-2021-12345",
+            "package_name": "node",
+            "package_version": "12.22.0",
+            "public_exploit": true,
+            "severity": "CRITICAL"
+          }
+        ],
+        "filtered_false_positives": [
+          {
+            "active_exploitation": false,
+            "cvss_score": 7.5,
+            "description": "Security update no fix available - dev dependency only",
+            "discovered_date": "2024-09-05T00:00:00Z",
+            "exploit_available": false,
+            "false_positive": true,
+            "id": "CVE-2022-67890",
+            "package_name": "express",
+            "package_version": "4.17.1",
+            "public_exploit": false,
+            "severity": "HIGH"
+          },
+          {
+            "active_exploitation": false,
+            "cvss_score": 5.3,
+            "description": "Vulnerability in test-package - build-time only",
+            "discovered_date": "2024-08-20T00:00:00Z",
+            "exploit_available": false,
+            "false_positive": true,
+            "id": "CVE-2020-11111",
+            "package_name": "test-package",
+            "package_version": "1.0.0",
+            "public_exploit": false,
+            "severity": "MEDIUM"
+          }
+        ]
+      },
+      "false_positives_filtered": 2,
+      "total_vulnerabilities": 3
+    }
+  }
+}
